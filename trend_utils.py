@@ -10,6 +10,17 @@
 
 import os
 import sys
+
+# Paths resolve against this repository, not the caller's working directory
+# (2026-11-03). trend.py used to need `cd exocam-trend` first: run from
+# anywhere else it crashed on vars.in, and, worse, silently started an empty
+# cache/ and wrote data/ where nothing reads it. Run from the repo root,
+# these are the same paths as before.
+REPO_DIR  = os.path.dirname(os.path.abspath(__file__))
+VARS_FILE = os.path.join(REPO_DIR, 'vars.in')
+CACHE_DIR = os.path.join(REPO_DIR, 'cache')
+DATA_DIR  = os.path.join(REPO_DIR, 'data')
+PLOTS_DIR = os.path.join(REPO_DIR, 'plots')
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -29,9 +40,9 @@ ey2 = 3.0
 # names requeted from the models.  lon, lat, lev, time ar always included and thus hardcoded.
 # file out one formated text file. atm, lnd, ice
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-def read_request_var():
+def read_request_var(path=None):
 
-    with open('vars.in', 'r') as f:
+    with open(path or VARS_FILE, 'r') as f:
         
         blank1   = f.readline()
         atmRstr  = f.readline()
@@ -273,8 +284,10 @@ def print2text(atmvars_in, lndvars_in, icevars_in, atmprint_in, lndprint_in, ice
                do_atm, vnamesA, time_vecA, vavg_vecA, intavg1_vecA, intavg2_vecA, slope_intavg1_vecA, slope_intavg2_vecA, \
                do_ice, vnamesI, time_vecI, vavg_vecI, intavg1_vecI, intavg2_vecI, slope_intavg1_vecI, slope_intavg2_vecI, \
                do_lnd, vnamesL, time_vecL, vavg_vecL, intavg1_vecL, intavg2_vecL, slope_intavg1_vecL, slope_intavg2_vecL, \
-               firstDate, lastDate, case_id):
+               firstDate, lastDate, case_id, outdir=None):
 
+    outdir = outdir or DATA_DIR
+    os.makedirs(outdir, exist_ok=True)
     fmt = "{:.4f}"
 
     def _write_component(outfile, time_vec, vavg_vec, intavg1_vec, intavg2_vec,
@@ -319,21 +332,21 @@ def print2text(atmvars_in, lndvars_in, icevars_in, atmprint_in, lndprint_in, ice
 
     if do_atm:
         nvtotA = len(vavg_vecA[0])
-        outfile = "data/" + case_id + "_" + firstDate + "-" + lastDate + "_cam.txt"
+        outfile = os.path.join(outdir, case_id + "_" + firstDate + "-" + lastDate + "_cam.txt")
         _write_component(outfile, time_vecA, vavg_vecA, intavg1_vecA, intavg2_vecA,
                          atmvars_in, atmprint_in, atm_vars_offset, nvtotA)
         print("  Data written to {}".format(outfile))
 
     if do_ice:
         nvtotI = len(vavg_vecI[0])
-        outfile = "data/" + case_id + "_" + firstDate + "-" + lastDate + "_cice.txt"
+        outfile = os.path.join(outdir, case_id + "_" + firstDate + "-" + lastDate + "_cice.txt")
         _write_component(outfile, time_vecI, vavg_vecI, intavg1_vecI, intavg2_vecI,
                          icevars_in, iceprint_in, ice_vars_offset, nvtotI)
         print("  Data written to {}".format(outfile))
 
     if do_lnd:
         nvtotL = len(vavg_vecL[0])
-        outfile = "data/" + case_id + "_" + firstDate + "-" + lastDate + "_clm.txt"
+        outfile = os.path.join(outdir, case_id + "_" + firstDate + "-" + lastDate + "_clm.txt")
         _write_component(outfile, time_vecL, vavg_vecL, intavg1_vecL, intavg2_vecL,
                          lndvars_in, lndprint_in, ice_vars_offset, nvtotL)
         print("  Data written to {}".format(outfile))
@@ -343,7 +356,7 @@ def print2text(atmvars_in, lndvars_in, icevars_in, atmprint_in, lndprint_in, ice
 # // print_profiles2text //
 # writes per-level global-mean time series of 3D fields
 #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-def print_profiles2text(profiles, firstDate, lastDate, case_id, outdir="data"):
+def print_profiles2text(profiles, firstDate, lastDate, case_id, outdir=None):
     """
     Write one file per profile variable (and PMID, the mean level pressure):
         <outdir>/<case_id>_<firstDate>-<lastDate>_camlev_<VAR>.txt
@@ -352,6 +365,8 @@ def print_profiles2text(profiles, firstDate, lastDate, case_id, outdir="data"):
     no running means, so the consumer chooses its own averaging window.
     Returns the list of files written.
     """
+    outdir = outdir or DATA_DIR
+    os.makedirs(outdir, exist_ok=True)
     written = []
     for name, arr in profiles.items():
         n_months, nlev = arr.shape
@@ -377,7 +392,7 @@ def timeSeriesPlots(atmvars_in, lndvars_in, icevars_in, atmplot_in, lndplot_in, 
 #!! routine is incomplete !!
 #!! needs land and ice model plotting !!
 
-    outdir = 'plots/snapshots'
+    outdir = os.path.join(PLOTS_DIR, 'snapshots')
     os.makedirs(outdir, exist_ok=True)
 
     if (do_atm == True):

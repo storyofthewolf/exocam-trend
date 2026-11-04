@@ -20,6 +20,9 @@ import argparse
 import os
 import re
 import sys
+
+# Defaults resolve against this repository, not the working directory (2026-11-03).
+REPO_DIR = os.path.dirname(os.path.abspath(__file__))
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
@@ -79,7 +82,8 @@ def available_vars(header):
 # ---------------------------------------------------------------
 # main
 # ---------------------------------------------------------------
-def list_data_files(datadir='data'):
+def list_data_files(datadir=None):
+    datadir = datadir or os.path.join(REPO_DIR, 'data')
     """Print available data files and their variables, then exit."""
     if not os.path.isdir(datadir):
         sys.exit("Error: data directory '{}' not found.".format(datadir))
@@ -114,11 +118,11 @@ def main():
                         help='Time frequency to plot (default: native)')
     parser.add_argument('--xlabel', default='Month',
                         help='X-axis label (default: Month)')
-    parser.add_argument('--outdir', default='plots/post',
+    parser.add_argument('--outdir', default=os.path.join(REPO_DIR, 'plots', 'post'),
                         help='Output directory for saved figures (default: plots/post/)')
     parser.add_argument('--list', action='store_true',
                         help='List available data files in data/ and exit')
-    parser.add_argument('--datadir', default='data',
+    parser.add_argument('--datadir', default=os.path.join(REPO_DIR, 'data'),
                         help='Directory to scan for --list (default: data/)')
     args = parser.parse_args()
 
@@ -136,8 +140,8 @@ def main():
     # load all files
     cases = []
     for fp in args.files:
-        if not os.path.isfile(fp) and os.path.isfile(os.path.join('data', fp)):
-            fp = os.path.join('data', fp)
+        if not os.path.isfile(fp) and os.path.isfile(os.path.join(REPO_DIR, 'data', fp)):
+            fp = os.path.join(REPO_DIR, 'data', fp)
         if not os.path.isfile(fp):
             sys.exit("Error: file not found: {}\n"
                      "      use --list to see available files".format(fp))

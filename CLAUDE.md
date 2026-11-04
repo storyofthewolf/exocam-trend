@@ -27,7 +27,7 @@ python trend.py <case_id> --cam [--cice] [--clm] \
 python trend.py $my_case_name --cam -p 100 -y 10 --plots
 ```
 
-`trend.py` must be run from the repository root (it opens `vars.in` by relative path). Output text files go to `data/`, plots to `plots/`.
+`trend.py` runs from any working directory: `vars.in`, `cache/`, `data/` and `plots/` resolve against this repository (`trend_utils.REPO_DIR`; since 2026-11-03, before which it had to be run from the repo root). `--vars PATH` and `--cache-dir DIR` override.
 
 The hardcoded base directory `dir` near the top of `trend.py` must point to the CESM scratch space (currently `/gpfsm/dnb33/etwolf/cesm_scratch/`). Adjust this for your system before running.
 
@@ -146,7 +146,7 @@ Years are zero-padded to 4 digits (e.g., `0010`).
 - **Regular lon grid.** `build_area_weights` assumes uniform longitude spacing; the first `dlon` value is used for all cells.
 - **Grid consistency.** All files in a run are assumed to share the same `(nlat, nlon)` grid as the first file peeked at startup. No checking is done.
 - **No partial years before START_YEAR.** The glob-slice offset assumes complete 12-file years prior to the start year.
-- **`vars.in` must be present** in the working directory. `read_request_var` opens it by relative path with no fallback.
+- **`vars.in` is read from the repo** (`trend_utils.VARS_FILE`), or from `--vars PATH`. The working directory no longer matters; `test_paths.py` pins this.
 - **`data/` and `plots/` must exist.** These directories are not auto-created; running with `--data` or `--plots` will fail with a `FileNotFoundError` if they are absent.
 - **GPFS / parallel filesystem latency.** The tool is designed for NCAR/NASA HPC GPFS scratch filesystems where individual file opens are expensive. The file scan phase (checking existence without reading) and the sequential-read design reflect this — random access patterns would be slower.
 

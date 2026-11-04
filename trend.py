@@ -47,7 +47,8 @@ parser.add_argument('--plots',      action='store_true', help='do lineplots at e
 parser.add_argument('--show',       action='store_true', help='display plots interactively in addition to saving')
 parser.add_argument('--save-data',  action='store_true', dest='save_data', help='write global mean time series to text files in data/')
 parser.add_argument('--timing',     action='store_true', help='print wall-clock timing summary at end of run')
-parser.add_argument('--cache-dir',  type=str, default='cache', dest='cache_dir', help='directory for the per-file global-mean cache (default: cache/)')
+parser.add_argument('--cache-dir',  type=str, default=trend.CACHE_DIR, dest='cache_dir', help='directory for the per-file global-mean cache (default: cache/ in this repo)')
+parser.add_argument('--vars',       type=str, default=trend.VARS_FILE, dest='vars_file', help='variable namelist (default: vars.in in this repo)')
 parser.add_argument('--no-cache',   action='store_true', dest='no_cache', help='neither read nor write the per-file cache')
 parser.add_argument('--int1',       type=int, default=1,  help='Short averaging window in years (default: 1)')
 parser.add_argument('--int2',       type=int, default=10, help='Long averaging window in years (default: 10)')
@@ -99,7 +100,7 @@ print_int = args.p
 #
 # read vars.in
 #
-atmvars_in, icevars_in, lndvars_in, atmprint_in, iceprint_in, lndprint_in, atmplot_in, iceplot_in, lndplot_in  = trend.read_request_var()
+atmvars_in, icevars_in, lndvars_in, atmprint_in, iceprint_in, lndprint_in, atmplot_in, iceplot_in, lndplot_in  = trend.read_request_var(args.vars_file)
 
 # data from atmosphere model
 # include standard quartet of time and space indexes
